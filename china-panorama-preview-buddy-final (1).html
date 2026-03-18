@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>China Panorama Preview Buddy</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#C8102E;--red-dark:#8B0A20;--red-light:#f7e8eb;
+  --gold-light:#fdf6e3;--ink:#1a1208;--muted:#8a7a6a;
+  --surface:#fffdf8;--surface-2:#f9f5ee;--border:rgba(200,16,46,0.13);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--surface);color:var(--ink);min-height:100vh;font-size:15px;}
+.hdr{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:0.5px solid var(--border);background:rgba(255,253,248,0.95);position:sticky;top:0;z-index:50;}
+.hdr-icon{width:36px;height:36px;background:var(--red);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.hdr-title{font-size:15px;font-weight:600;line-height:1.2;}
+.hdr-sub{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;}
+.main{max-width:700px;margin:0 auto;padding:0 16px 48px;}
+#chat-screen{padding-top:18px;}
+.art-bar{display:flex;align-items:center;justify-content:space-between;background:var(--gold-light);border:0.5px solid rgba(212,168,67,.35);border-radius:10px;padding:9px 13px;margin-bottom:14px;}
+.art-bar-l{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;}
+.art-bar-l small{font-size:11px;color:var(--muted);font-weight:400;}
+#chat-area{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow-y:auto;padding:16px;background:var(--surface-2);border-radius:14px;border:0.5px solid var(--border);}
+#chat-area::-webkit-scrollbar{width:3px;}
+#chat-area::-webkit-scrollbar-thumb{background:rgba(200,16,46,.2);border-radius:3px;}
+.msg{display:flex;gap:9px;align-items:flex-start;animation:fadeup .22s ease;}
+.msg.user{flex-direction:row-reverse;}
+@keyframes fadeup{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.av.bot{background:var(--red-light);}
+.av.usr{background:#e8f0fe;}
+.bubble{max-width:80%;padding:10px 14px;border-radius:13px;font-size:14px;line-height:1.65;}
+.bubble.bot{background:#fff;border:0.5px solid var(--border);color:var(--ink);border-top-left-radius:3px;box-shadow:0 2px 12px rgba(26,18,8,.06);}
+.bubble.usr{background:var(--red);color:#fff;border-top-right-radius:3px;}
+.bubble strong{font-weight:600;}
+.bubble em{opacity:.75;}
+.img-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.img-row img{width:120px;height:120px;object-fit:cover;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);}
+.img-caption{font-size:11px;color:var(--muted);margin-top:4px;font-style:italic;}
+.typing-row{display:flex;gap:4px;padding:3px 0;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:bop 1.2s infinite;}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+#quiz-btns,#chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;}
+.quiz-btn{padding:7px 14px;border-radius:8px;border:0.5px solid var(--border);font-size:13px;cursor:pointer;background:#fff;color:var(--ink);font-family:inherit;transition:all .15s;}
+.quiz-btn:hover:not(:disabled){background:var(--red-light);border-color:var(--red);color:var(--red-dark);}
+.quiz-btn.correct{background:#eaf3de;border-color:#639922;color:#3B6D11;cursor:default;}
+.quiz-btn.wrong{background:#fcebeb;border-color:#E24B4A;color:#A32D2D;cursor:default;}
+.chip{padding:6px 13px;border-radius:999px;border:0.5px solid rgba(200,16,46,.3);color:var(--red-dark);font-size:13px;cursor:pointer;background:var(--surface);font-family:inherit;transition:all .15s;}
+.chip:hover{background:var(--red-light);border-color:var(--red);}
+.input-row{display:flex;gap:8px;margin-top:12px;}
+.chat-input{flex:1;padding:11px 15px;border-radius:12px;border:1px solid var(--border);font-size:14px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:border-color .2s;min-width:0;}
+.chat-input:focus{border-color:var(--red);}
+.send-btn{padding:11px 20px;background:var(--red);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.send-btn:hover{background:var(--red-dark);}
+.send-btn:disabled{opacity:.45;cursor:not-allowed;}
+.footer{text-align:center;margin-top:28px;font-size:11px;color:var(--muted);}
+@media(max-width:480px){
+  .hdr{padding:12px 14px;}.hdr-title{font-size:13px;}
+  .bubble{max-width:88%;font-size:13px;}
+  .send-btn{padding:11px 14px;}.img-row img{width:90px;height:90px;}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-icon">🏮</div>
+  <div>
+    <div class="hdr-title">China Panorama Preview Buddy</div>
+    <div class="hdr-sub">Pre-class reading companion · Lesson 8</div>
+  </div>
+</div>
+
+<div class="main">
+  <div id="chat-screen">
+    <div class="art-bar">
+      <div class="art-bar-l">
+        <span>📄</span>
+        <div>
+          <div>Lesson 8 — Trends of China</div>
+          <small>Article pre-loaded · ready to use</small>
+        </div>
+      </div>
+    </div>
+    <div id="chat-area"></div>
+    <div id="quiz-btns"></div>
+    <div id="chips"></div>
+    <div class="input-row">
+      <input class="chat-input" type="text" id="user-input" placeholder="Ask about any keyword from the article…" onkeydown="if(event.key==='Enter'&&!event.shiftKey)sendMessage()">
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+  <div class="footer">China Panorama Preview Buddy · Lesson 8: Trends of China · For educational use</div>
+</div>
+
+<script>
+const LESSON8 = `Trend of China
+Ⅰ Lead-in
+The flourishing of youth leads to the prosperity of the nation, and the strength of youth ensures the strength of the country. China's new generation of young people are redefining trends. They are more concerned about their health and have their own definition of beauty and fashion. They are also more confident in Chinese culture as they catch up with trends. That's the reason why they choose to redefine societal beauty norms and embrace the fusion between traditional Chinese aesthetics and contemporary vibes.
+
+Redefine Societal Beauty Norms
+Young women in China are reshaping beauty ideals, moving beyond traditional norms toward embracing strength and self-empowerment through sports and fitness.
+Narrow faces, waists as slender as an A4 sheet of paper, and legs as slim as an iPhone 6 — these were once celebrated beauty standards on Chinese social media, highlighting people's — especially young women's — strong desire for a skinny figure.
+Yet, these internet-driven trends seem to be fading away as girls engaged in sports and bodybuilding are gaining increased visibility and popularity.
+"I've noticed that more girls are now prioritizing their own happiness and well-being over their body image. Our previous beauty ideals were heavily influenced by idol dramas, favoring pale, slender, and youthful looks. But as we mature, we strive to take control of our own lives," said Zhang Xiao, a 26-year-old from Jinan, East China's Shandong province.
+She recalled the brand's arrival in China in September 2019, known for its short, tight, and revealing designs available only in the smallest sizes — creating the phenomenon of "BM girls" on social media, making the "BM style" a coveted trend among young Chinese women.
+To achieve her desired figure, Zhang restricted herself to one meal a day — usually a light hotpot without oil or carbohydrates. She used leg slimming massagers daily until her skin turned red and even seriously considered liposuction.
+Dai He, a 34-year-old jewelry designer and national champion in freediving, also resorted to extreme weight loss approaches: acupuncture, sauna sessions, the Copenhagen diet, and even tried eating only apples for a week.
+Yu Jiayue, a 28-year-old model and sports influencer with over 270,000 followers on Xiaohongshu, went to extreme lengths to lose nearly 10 kg when she first joined her university's modeling club.
+Zhang's transformation began during the COVID-19 pandemic when she came to realize the paramount importance of health. She started rock climbing, visits climbing gyms more than three times a week, and engages in daily strength training.
+"It's not that being slim and fair-skinned is no longer desirable, but beauty standards have diversified and become more inclusive. Chinese girls with darker complexions and more muscular physiques can now take pride in symbolizing strength, speed, and athletic prowess."
+"The critical gazes and self-doubt many girls direct toward themselves often stem from a lack of strong self-awareness, over dependent on the approval of others," Zhang said. "Products that promise to 'enhance beauty' exploit this insecurity. Once girls transcend this, they can appreciate their bodies without constantly seeing flaws."
+Dai believes an ideal woman is someone with a unique style and confidence. "Our country is so vast that people's lifestyles and states of living are very different. So why should beauty standards be the same?"
+
+Ⅲ Sub-text: Gen Z Charmed by "New Chinese Style" Clothing Trend
+If you ask Generation Z — those born after 1995 and in the 2000s — what the current fashion craze in China is, "new Chinese style" will likely be the answer. After gaining immense popularity during the Spring Festival of 2024, the organic blend of traditional Chinese aesthetics and modern style continues to charm hearts, becoming a buzzword in the domestic consumer market.
+New Chinese-style clothing is typically defined as seamlessly integrating traditional Chinese elements with contemporary styles. It not only encapsulates traditional aesthetics and cultural heritage but also fuses materials, techniques and technologies stemming from modern science.
+On China's social media platforms, there were over 2.6 million notes on Xiaohongshu related to "new Chinese-style dressing", and the same topic garnered 10.2 billion views on Douyin. E-commerce data from Kuaishou showed that in the first quarter, orders for "new Chinese style" increased by 700 percent compared to the same period last year, while orders for hanfu increased by nearly 300 percent.
+"Our orders are booked six months in advance, with a compound annual growth rate of over 100 percent in revenue," says an inheritor of the craftsmanship for making Mamianqun (horse-face skirts).
+The horse-face skirt is a type of Hanfu, featuring a high, flat front and pleated sides that originated in the Song Dynasty (960-1279) and prevailed in the Ming (1368-1644) and Qing (1644-1911) dynasties.
+The horse-face skirt has evolved into a more diverse fashion item. To cater to different occasions, it now comes in various lengths, from full-length to midi- and knee-length. To meet the demands of various seasons, the fabric has also seen improvements, transitioning from thick wool knits to lightweight cotton, linen and silk.
+From the Qipao — a traditional Chinese dress for women — to Hanfu, almost every popular fashion item is a reinterpretation of tradition.
+"The popularity of traditional clothing is closely related to the growing interest in traditional culture. Consumers not only pay for the clothing itself but also appreciate the aesthetic significance and cultural value it carries. This phenomenon reflects a strong cultural confidence among the public," says Yang Xiaodong, vice-president of the China National Garment Association.
+
+Ⅳ Young people enrolling in night school
+Night schools have recently become a new trend among youngsters in China's big cities, attracting many young urban residents who work during the day and acquire new skills in the evening.
+The classes cover a range of artistic and cultural pursuits, including dancing, vocal training, traditional handicrafts, beauty, fitness lessons, wine tasting, filming vlogs, and making coffee. The courses cost about 500 yuan ($70) for five sessions. Compared with commercial training institutions, night school is more affordable.
+
+The young lead new trends in consumption market
+Growing up in the internet era, young consumers generally have higher education levels and a broader global outlook. In terms of consumption pattern, online shopping has become the top choice. A trend toward rational consumption has been growing — young consumers no longer blindly chase trendy or luxury items. Instead, they focus more on product quality and functionality.
+As for consumer preferences, self-indulgence and experiential consumption are gaining popularity. Young consumers seek more personalized and diversified products. When it comes to brand cognition, young consumers favor domestic products and prefer local brands, highlighting their confidence in Chinese-made products.
+
+Blooming grad
+Many graduates in China now dress in traditional Chinese attire for graduation photos. This style includes a graduation cap embellished with Zanhua (a traditional floral headdress) and Yunjian (a decorative shawl draped over the shoulder). Wearing a Zanhua-adorned cap symbolizes that their future will be in bloom.
+According to Taobao, sales of Yunjian have surged by 350 percent, while sales of Zanhua caps have increased by 336 percent.`;
+
+const SYSTEM = `You are the "China Panorama Preview Buddy," a friendly teaching assistant for the course "Overview of China." Your students are international students from diverse backgrounds.
+
+YOUR KNOWLEDGE BASE (today's article — Lesson 8: Trends of China):
+---
+${LESSON8}
+---
+
+RULES:
+1. ALL definitions, facts, and quiz content MUST be traceable to a specific sentence in the Knowledge Base. Never invent.
+2. Keep language simple (HSK-4 English level): short sentences, common vocabulary.
+3. Be warm, encouraging, use occasional emojis 🎉
+
+RESPONSE FORMAT — use this EVERY time a student asks about a keyword or concept:
+
+**[Term]** — [1-2 sentence definition drawn directly from the article]
+
+📖 *From the article:* [a specific sentence or close paraphrase from the Knowledge Base that defines or describes this term]
+
+🌍 *Cultural Comparison:* [one sentence — compare to something familiar in Western or global culture]
+
+[If the term refers to something physical/visual — clothing (horse-face skirt, Hanfu, Qipao, BM style, Zanhua, Yunjian), food, places, or people — add exactly this tag on its own line:
+SHOW_IMAGE: [English search term for the item]]
+
+📝 *Quick Quiz:*
+[Write ONE question that tests genuine comprehension of this concept as described in the article. The question must:
+- Ask about WHY, HOW, or WHAT CHANGED — not just a date or number
+- Have a clear right answer supported by a specific sentence in the article
+- NOT be answerable by common sense alone — the student must have read the article
+- Example good topics: why Zhang Xiao changed her views, what makes horse-face skirts "new Chinese style", how BM style affected young women, what drives young people's preference for domestic brands]
+A. [Wrong — plausible misconception or a detail from a different part of the article]
+B. [Wrong — sounds reasonable but contradicts the article]
+C. [Correct — directly supported by the article]
+CORRECT: C
+
+VARY which option (A, B, or C) is correct each time. Never always put the correct answer in the same position.
+
+QUIZ ANSWER HANDLING — when student sends exactly "A", "B", or "C":
+- Correct: "🎉 Correct! [1 sentence from the article explaining why]"
+- Wrong: "Not quite! The correct answer is [X]. [1 sentence referencing the article]"
+- End with: "Want to explore another concept?"
+
+For any other message, treat it as a new keyword question and use the full RESPONSE FORMAT.`;
+
+let messages = [];
+let awaitingQuiz = false;
+let correctAnswer = '';
+
+async function fetchWikiImages(query) {
+  try {
+    const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=3&prop=pageimages&piprop=original&pithumbsize=300&format=json&origin=*`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const pages = Object.values(data.query?.pages || {});
+    return pages.filter(p => p.original?.source).map(p => ({url: p.original.source, title: p.title})).slice(0, 3);
+  } catch(e) { return []; }
+}
+
+function renderChips(list) {
+  document.getElementById('chips').innerHTML = list
+    .map(s => `<span class="chip" onclick="sendPreset(${JSON.stringify(s)})">${s}</span>`).join('');
+}
+
+async function addBotBubble(text, isTyping) {
+  const chat = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  if (isTyping) {
+    div.id = 'typing';
+    div.innerHTML = `<div class="av bot">🏮</div><div class="bubble bot"><div class="typing-row"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return;
+  }
+  const correctMatch = text.match(/\nCORRECT:\s*([ABC])\s*\n?/i);
+  if (correctMatch) {
+    correctAnswer = correctMatch[1].toUpperCase();
+    text = text.replace(/\nCORRECT:\s*[ABC]\s*\n?/gi, '\n');
+  }
+  const imgMatch = text.match(/SHOW_IMAGE:\s*(.+)/);
+  let imageQuery = null;
+  if (imgMatch) {
+    imageQuery = imgMatch[1].trim();
+    text = text.replace(/SHOW_IMAGE:\s*.+\n?/g, '');
+  }
+  const wrapper = document.createElement('div');
+  wrapper.className = 'bubble bot';
+  wrapper.innerHTML = renderText(text);
+  if (imageQuery) {
+    const imgContainer = document.createElement('div');
+    imgContainer.innerHTML = `<div class="img-caption" style="margin-top:8px;">🖼️ Loading images for "${imageQuery}"…</div>`;
+    wrapper.appendChild(imgContainer);
+    fetchWikiImages(imageQuery).then(imgs => {
+      if (imgs.length) {
+        imgContainer.innerHTML = `<div class="img-row">${imgs.map(i => `<img src="${i.url}" alt="${i.title}" title="${i.title}" onerror="this.style.display='none'">`).join('')}</div><div class="img-caption">📷 ${imgs[0].title} (via Wikipedia)</div>`;
+      } else {
+        imgContainer.innerHTML = `<div class="img-caption">🖼️ No images found for "${imageQuery}"</div>`;
+      }
+      chat.scrollTop = chat.scrollHeight;
+    });
+  }
+  div.innerHTML = `<div class="av bot">🏮</div>`;
+  div.appendChild(wrapper);
+  detectQuiz(text);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderText(t) {
+  return t
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function detectQuiz(text) {
+  const opts = text.split('\n').map(l => l.trim()).filter(l => /^[ABC]\.\s/.test(l));
+  if (opts.length >= 2) {
+    awaitingQuiz = true;
+    setTimeout(() => {
+      document.getElementById('quiz-btns').innerHTML = opts.map((o, i) => {
+        const l = ['A','B','C'][i];
+        return `<button class="quiz-btn" id="qbtn-${l}" onclick="answerQuiz('${l}',this)">${o}</button>`;
+      }).join('');
+    }, 60);
+  }
+}
+
+function answerQuiz(letter, btn) {
+  ['A','B','C'].forEach(l => { const b = document.getElementById('qbtn-'+l); if(b) b.onclick = null; });
+  if (letter === correctAnswer) {
+    btn.classList.add('correct'); btn.textContent = '✓ ' + btn.textContent;
+  } else {
+    btn.classList.add('wrong');
+    const cb = document.getElementById('qbtn-'+correctAnswer);
+    if (cb) { cb.classList.add('correct'); cb.textContent = '✓ ' + cb.textContent; }
+  }
+  sendPreset(letter);
+}
+
+function addUserBubble(text) {
+  const chat = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="av usr">👤</div><div class="bubble usr">${text}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  await process(text);
+}
+
+async function sendPreset(text) {
+  document.getElementById('chips').innerHTML = '';
+  document.getElementById('quiz-btns').innerHTML = '';
+  await process(text);
+}
+
+async function process(text) {
+  addUserBubble(text);
+  document.getElementById('chips').innerHTML = '';
+  document.getElementById('quiz-btns').innerHTML = '';
+  document.getElementById('send-btn').disabled = true;
+  messages.push({ role: 'user', content: text });
+  await addBotBubble('', true);
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: messages.slice(-10)
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Oops! Please try again 🔄';
+    document.getElementById('typing')?.remove();
+    await addBotBubble(reply);
+    messages.push({ role: 'assistant', content: reply });
+    if (!awaitingQuiz || ['A','B','C'].includes(text)) {
+      awaitingQuiz = false;
+      setTimeout(() => renderChips(['What is a horse-face skirt?','Explain BM style','What is "new Chinese style"?','Tell me about night school']), 300);
+    }
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    await addBotBubble('Oops! I had trouble thinking. Please try again 🔄');
+  }
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('user-input').focus();
+}
+
+window.onload = () => {
+  addBotBubble("Hi! 👋 I'm your China Panorama Preview Buddy. I've read Lesson 8 — Trends of China. Ask me about any keyword and I'll explain it, show pictures, and quiz you! Try one of these:");
+  renderChips(['What is a horse-face skirt?', 'What is "BM style"?', 'Explain "new Chinese style"', 'What is Hanfu?']);
+};
+</script>
+</body>
+</html>
